@@ -1,1 +1,6 @@
 project instruction.md
+.env
+.venv/
+__pycache__/
+*.pyc
+audit.db
