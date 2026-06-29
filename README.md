@@ -2,8 +2,6 @@
 
 Provenance Guard is a backend attribution API for creative-writing platforms. It accepts a piece of text, classifies it as AI-generated or human-written using two independent detection signals, returns a confidence score and a plain-language transparency label, and provides an appeals workflow so creators can contest decisions they believe are wrong.
 
----
-
 ## Architecture Overview
 
 A submitted text travels through a rate limiter, a two-signal detection pipeline, a confidence combiner, and a label generator before being written to a SQLite audit log. The response returns `content_id`, `result`, `confidence`, and `label`.
@@ -63,8 +61,6 @@ Client
              Response: {content_id, result, confidence, label}
 ```
 
----
-
 ## Detection Signals
 
 ### Signal 1 — Groq LLM Classification (weight: 60%)
@@ -93,8 +89,6 @@ confidence = 0.6 × score1 + 0.4 × score2
 ```
 
 The confidence score represents the system's estimated probability that the content is AI-generated, on a [0, 1] scale.
-
----
 
 ## Confidence Scoring
 
@@ -195,8 +189,6 @@ submit an appeal.
 
 Only Variant 1 says the content has been flagged. Variants 2 and 3 explicitly do not, and Variant 3 avoids implying AI authorship even though confidence leans that direction.
 
----
-
 ## Rate Limiting
 
 `POST /submit` is limited to **10 requests per minute per IP address**. `GET /log` and `POST /appeal` are unrestricted. Exceeding the limit returns HTTP 429 with a JSON error body:
@@ -206,8 +198,6 @@ Only Variant 1 says the content has been flagged. Variants 2 and 3 explicitly do
 ```
 
 **Reasoning:** A creator submitting work in a session might reasonably upload 5–8 pieces in quick succession. 10/min gives comfortable headroom for legitimate use while blocking scripted bulk submissions or automated abuse. Setting it lower (e.g., 3/min) would frustrate real users; setting it higher (e.g., 60/min) would offer no meaningful protection.
-
----
 
 ## Audit Log
 
@@ -259,8 +249,6 @@ Every attribution decision is written to SQLite on every call. Retrieve the last
 }
 ```
 
----
-
 ## Known Limitations
 
 1. **Very short texts (fewer than ~5 sentences):** Stylometric features — especially sentence length variance — are statistically unreliable with few data points. Short texts will bias toward `"Uncertain"` regardless of authorship. There is no minimum-length validation in v1.
@@ -270,8 +258,6 @@ Every attribution decision is written to SQLite on every call. Retrieve the last
 3. **Polished, professionally edited human writing:** A carefully revised essay may have consistent sentence lengths, formal vocabulary, and low punctuation — all of which push the stylometric score upward. High-quality human writing faces genuine false-positive risk. The 0.85 threshold and the appeals workflow mitigate this but do not eliminate it.
 
 4. **Perfect AI detection is an unsolved problem:** Neither signal is adversarially robust. A user who understands the signals can manipulate sentence lengths, insert varied punctuation, or prompt an LLM to write in a human style. This system is designed to acknowledge uncertainty honestly and give creators a path to appeal — not to be a security control.
-
----
 
 ## Spec Reflection
 
